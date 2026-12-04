@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 // The examples in Chromium and Firefox (test/harness.js), opened as a reader
-// opens them: examples/service.html's Mermaid diagrams and
-// examples/internals.html's Graphviz graphs drawn in their numbered figures,
-// in the theme's colours where the source gives none, and again in the dark
-// scheme. Mermaid and Viz.js come from their local copies (tools/mermaid.js,
+// opens them: examples/service.html's Mermaid diagrams,
+// examples/internals.html's Graphviz graphs and examples/circuits.html's
+// schematics drawn in their numbered figures, in the theme's colours where
+// the source gives none, and again in the dark scheme. Mermaid and Viz.js come from their local copies (tools/mermaid.js,
 // tools/graphviz.js), as in the add-ons' own tests.
 //
 //   LUCCET_ROOT=…/luccet node test/examples/browser.js [--browsers=…] [--filter=TEXT] [--live-cdn]
@@ -60,6 +60,7 @@ function checkFigures(r, ids) {
 
 const SERVICE = ['fig-parts', 'fig-request', 'fig-station', 'fig-branches', 'fig-plan', 'fig-requests'];
 const INTERNALS = ['fig-modules', 'fig-tables', 'fig-gauges'];
+const CIRCUITS = ['fig-divider', 'fig-lowpass', 'fig-inverting', 'fig-led', 'fig-adder', 'fig-adder-iec', 'fig-latch', 'fig-timer'];
 
 const TESTS = [
   {
@@ -194,6 +195,44 @@ const TESTS = [
       const d = await page.evaluate(look);
       if (d.plain.join() !== [d.muted, d.fg].join()) throw new Error(`in the dark scheme a plain node is ${d.plain}, --t-muted and --t-fg are ${d.muted}, ${d.fg}`);
       if (d.changed.join() !== r.changed.join() || d.onChanged !== d.bg) throw new Error(`in the dark scheme the yellow fill is ${d.changed}, its text ${d.onChanged}; --t-bg is ${d.bg}`);
+    },
+  },
+
+  {
+    name: "examples/circuits.html: eight schematics drawn in numbered figures, none refused; their labels and formulas inside them; the half adder's gates curved, then boxes in IEC symbols; dots where wires meet; lines in the theme's text colour, in light and dark",
+    url: '/examples/circuits.html',
+    init: PAGE,
+    context: { colorScheme: 'light' },
+    setup: (context, page, ctx) => fromCdn(context, ctx.origin),
+    async check(page, ctx) {
+      await h.expect(page, (n) => document.querySelectorAll('main.luccet figure > .t-circuit > svg').length === n, 'eight schematics drawn', 15000, CIRCUITS.length);
+      checkFigures(await page.evaluate(FIGURES), CIRCUITS);
+      if (ctx.diagnostics.length) throw new Error(`diagnostics: ${JSON.stringify(ctx.diagnostics)}`);
+      const look = (ids) => {
+        const svg = (id) => document.querySelector(`#${id} > .t-circuit > svg`);
+        const box = (id) => svg(id).getBoundingClientRect();
+        const gate = (id, kind) => svg(id).querySelector(`g[data-part=${kind}] path.t-circuit-line`).getAttribute('d');
+        return {
+          refused: document.querySelectorAll('.t-circuit-error').length,
+          outside: [...document.querySelectorAll('main.luccet figure > .t-circuit')].flatMap((w) => {
+            const b = w.querySelector(':scope > svg').getBoundingClientRect();
+            return [...w.querySelectorAll('foreignObject > div > span')].map((s) => [s.textContent, s.getBoundingClientRect()]).filter(([, r]) => !r.width || r.left < b.left - 2 || r.right > b.right + 2 || r.top < b.top - 2 || r.bottom > b.bottom + 2).map(([t]) => `${w.parentElement.id}: ${t}`);
+          }),
+          math: document.querySelectorAll('#fig-divider foreignObject math').length,
+          curved: /C/.test(gate('fig-adder', 'xor')) && /C/.test(gate('fig-adder', 'and')),
+          boxes: !/C/.test(gate('fig-adder-iec', 'xor')) && !/C/.test(gate('fig-adder-iec', 'and')),
+          dots: ids.map((id) => svg(id).querySelectorAll('.t-circuit-dots').length ? (svg(id).querySelector('.t-circuit-dots').getAttribute('d').match(/M/g) || []).length : 0),
+          wide: box('fig-timer').width > box('fig-divider').width,
+          line: getComputedStyle(svg('fig-latch').querySelector('.t-circuit-line')).stroke,
+          fg: window.__ex.rgb('fg'),
+        };
+      };
+      const r = await page.evaluate(look, CIRCUITS);
+      const want = { refused: 0, outside: [], math: 4, curved: true, boxes: true, dots: [1, 1, 2, 0, 2, 2, 2, 3], wide: true, line: r.fg };
+      for (const [k, v] of Object.entries(want)) if (JSON.stringify(r[k]) !== JSON.stringify(v)) throw new Error(`${k}: ${JSON.stringify(r[k])}, want ${JSON.stringify(v)}`);
+      await page.emulateMedia({ colorScheme: 'dark' });
+      const d = await page.evaluate(look, CIRCUITS);
+      if (d.line !== d.fg || d.fg === r.fg) throw new Error(`in the dark scheme the lines are ${d.line}; --t-fg is ${d.fg}, and was ${r.fg}`);
     },
   },
 ];

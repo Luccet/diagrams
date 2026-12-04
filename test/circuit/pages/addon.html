@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><script src="/luccet.js" data-use="/circuit.js"></script>
+
+# Smoke: the circuit add-on
+
+A divider, its labels in TeX:
+
+```circuit {#div}
+Vin: terminal "$V_\text{in}$"
+R1: resistor down "$R_1$" "10 kΩ"
+Out: point
+R2: resistor down "$R_2$" "4.7 kΩ"
+ground
+at Out
+wire right 2
+terminal "$V_\text{out}$"
+```
+
+An inverter, in a listing:
+
+```schematic [An inverter]{#lst}
+A: terminal "A"
+wire right 1
+not
+wire right 1
+terminal "Y"
+```
+
+A chip, its pins named on all four sides:
+
+```circuit {#chip}
+U1: chip {left="DIS THR TRIG" right="OUT" top="VCC RST" bottom="GND CV"} "NE555"
+supply at U1.VCC
+ground at U1.GND
+at U1.OUT
+wire right 1
+terminal "out"
+```
+
+A schematic that does not read:
+
+```circuit {#bad}
+R1: resistor right
+R2: resitor down
+```

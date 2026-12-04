@@ -1,0 +1,220 @@
+<!doctype html><meta charset="utf-8">
+<script>
+  // This note's vocabulary: figures are numbered, so @fig-divider reads "Figure 1".
+  window.LUCCET = {schema: {block: {figure: {tag: 'figure', counter: 'figure', label: 'Figure'}}}};
+</script>
+<script src="https://cdn.luccet.dev/v2/luccet.js" data-use="../circuit.js https://cdn.luccet.dev/themes/v1/classic.css"></script>
+
+:::meta
+title: Circuits on the bench
+lang: en
+:::
+
+# Circuits on the bench
+
+> An example of the diagrams kit's [circuit add-on](https://github.com/Luccet/diagrams#circuit):
+> eight schematics in numbered figures that the text refers to, analog and digital, each drawn
+> from a few lines of text by the add-on itself, with nothing fetched. Parts are drawn one after
+> another, as a pen moves; names such as `R1` give later lines their points (`R1.end`); labels
+> take TeX. The lines are the [classic theme's](https://github.com/Luccet/themes) text colour, in
+> light and dark alike, and dots mark where three wires meet. The half adder is drawn twice, in
+> the US symbols the add-on draws unless told otherwise and in IEC ones. The note loads
+> `../circuit.js`, this repository's copy.
+
+## A divider
+
+Two resistors in series divide a voltage in the ratio of their resistances (@fig-divider):
+$V_\text{out} = V_\text{in}\,R_2/(R_1 + R_2)$, about $0.32\,V_\text{in}$ here, as long as what
+reads $V_\text{out}$ draws little current.
+
+:::figure[A voltage divider.]{#fig-divider}
+```circuit
+Vin: terminal "$V_\text{in}$"
+R1: resistor down "$R_1$" "10 kΩ"
+Out: point
+R2: resistor down "$R_2$" "4.7 kΩ"
+ground
+at Out
+wire right 2
+terminal "$V_\text{out}$"
+```
+:::
+
+## A low-pass filter
+
+Put a capacitor where the second resistor was and the divider depends on frequency
+(@fig-lowpass): slow changes pass, fast ones go to ground through $C$. The corner, where the
+output has fallen by 3 dB, is at $f_c = 1/(2\pi RC)$, about 1.6 kHz.
+
+:::figure[An RC low-pass filter.]{#fig-lowpass}
+```circuit
+In: terminal "$v_\text{in}$"
+R: resistor right "$R$" "1 kΩ"
+O: point
+C: capacitor down "$C$" "100 nF"
+ground
+at O
+wire right 2
+terminal "$v_\text{out}$"
+```
+:::
+
+## An inverting amplifier
+
+The op-amp holds its inverting input at ground's potential, so the current through $R_1$ goes on
+through $R_2$, and the gain is $-R_2/R_1$ (@fig-inverting).
+
+:::figure[An inverting amplifier.]{#fig-inverting}
+```circuit
+In: terminal "$v_\text{in}$"
+R1: resistor right "$R_1$"
+N: point
+wire right 1
+U1: opamp in- at here
+at N
+wire up 2
+R2: resistor right 4 "$R_2$"
+wire to U1.out
+at U1.out
+wire right 1
+terminal "$v_\text{out}$"
+at U1.in+
+wire down 1
+ground
+```
+:::
+
+## Driving an LED
+
+A logic output cannot light an LED by itself, so a transistor switches it (@fig-led): a small
+base current through $R_B$ lets $Q_1$ sink the LED's 10 mA, which $R_1$ sets.
+
+:::figure[A transistor switching an LED.]{#fig-led}
+```circuit
+supply "$+5\,\text{V}$"
+R1: resistor down "$R_1$" "330 Ω"
+D1: led down "$D_1$"
+Q1: npn collector at here "$Q_1$"
+ground at Q1.emitter
+at Q1.base
+R2: resistor left "$R_B$" "10 kΩ"
+terminal "in"
+```
+:::
+
+## A half adder
+
+Adding two bits gives a sum, their XOR, and a carry, their AND (@fig-adder).
+
+:::figure[A half adder.]{#fig-adder}
+```circuit
+X1: xor at (4, 0)
+A1: and at (4, -3)
+terminal "A" at (0, 0)
+wire to X1.in1
+terminal "B" at (0, -1)
+wire to X1.in2
+at (1, 0)
+wire down to A1.in1
+at (2, -1)
+wire down to A1.in2
+at X1.out
+wire right 1
+terminal "S"
+at A1.out
+wire right 1
+terminal "C"
+```
+:::
+
+The same in IEC symbols, which one line asks for (@fig-adder-iec); a page can ask for them for
+every schematic, with `circuit.js?symbols=iec`.
+
+:::figure[The half adder in IEC symbols.]{#fig-adder-iec}
+```circuit
+symbols iec
+X1: xor at (4, 0)
+A1: and at (4, -3)
+terminal "A" at (0, 0)
+wire to X1.in1
+terminal "B" at (0, -1)
+wire to X1.in2
+at (1, 0)
+wire down to A1.in1
+at (2, -1)
+wire down to A1.in2
+at X1.out
+wire right 1
+terminal "S"
+at A1.out
+wire right 1
+terminal "C"
+```
+:::
+
+## A latch
+
+Two NOR gates, each feeding the other, remember a bit (@fig-latch): a pulse on S sets $Q$, one
+on R resets it.
+
+:::figure[An SR latch.]{#fig-latch}
+```circuit
+N1: nor at (4, 0) "$N_1$"
+N2: nor at (4, -5) "$N_2$"
+terminal "S" at (0, 0)
+wire to N1.in1
+terminal "R" at (0, -6)
+wire to N2.in2
+at N1.out
+wire right 1
+Q: point
+terminal "$Q$" at Q + (1, 0)
+wire to Q
+wire down 2
+wire left 5
+wire down to N2.in1
+at N2.out
+wire right 1
+NQ: point
+terminal "$\overline{Q}$" at NQ + (1, 0)
+wire to NQ
+wire up 2
+wire left 6
+wire up to N1.in2
+```
+:::
+
+## A timer
+
+The 555 charges $C$ through $R_A$ and $R_B$ and discharges it through $R_B$ alone, so its
+output is high for $0.69\,(R_A + R_B)\,C$ and low for $0.69\,R_B C$ (@fig-timer).
+
+:::figure[A 555 timer, free running.]{#fig-timer}
+```circuit
+U1: chip {left="DIS THR TRIG" right="OUT" top="VCC RST" bottom="GND CV"} "NE555"
+at U1.DIS
+wire left 2
+D: point
+RA: resistor up 3 "$R_A$"
+supply "$V_{CC}$"
+at D
+RB: resistor down 3 "$R_B$"
+N: point
+C1: capacitor down 2 "$C$"
+ground
+at U1.THR
+wire left 1
+wire down to N
+at U1.TRIG
+wire left 1
+supply at U1.VCC
+supply at U1.RST
+ground at U1.GND
+at U1.CV
+C2: capacitor down 2 "10 nF"
+ground
+at U1.OUT
+wire right 1
+terminal "out"
+```
+:::
